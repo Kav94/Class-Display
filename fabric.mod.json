@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "class_display",
+  "version": "${version}",
+  "name": "Class Display",
+  "description": "Shows the equipped spellbook's class, with its icon, in brackets under a player's nametag.",
+  "authors": [
+    "Kav94"
+  ],
+  "contact": {},
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.kav94.class_display.ClassDisplayClient"
+    ]
+  },
+  "mixins": [
+    "class_display.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.3",
+    "fabric-api": "*",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "spell_engine": ">=1.10.0",
+    "mrpg_lib": ">=2.8.0"
+  },
+  "suggests": {
+    "trinkets": "*"
+  }
+}

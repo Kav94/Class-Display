@@ -1,0 +1,79 @@
+plugins {
+    id 'fabric-loom' version '1.11-SNAPSHOT'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+apply from: 'gradle/dev-mods.gradle'
+
+repositories {
+    maven {
+        name = 'Ladysnake Mods'
+        url = 'https://maven.ladysnake.org/releases'
+    }
+    // Modrinth Maven (dev runtime only). Nothing needed to compile: Class Display has NO compile-time
+    // dependency on Spell Engine / More RPG Library (resolved optionally at runtime).
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
+            }
+        }
+        filter {
+            includeGroup 'maven.modrinth'
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // Cardinal Components API (from the Ladysnake Maven; the Modrinth copy is skipped in dev-mods.gradle)
+    modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-base:${project.cca_version}"
+    modImplementation "org.ladysnake.cardinal-components-api:cardinal-components-entity:${project.cca_version}"
+
+    // Dev runtime (`runClient`). Modrinth project ids come from `dev_mods` in gradle.properties; version ids
+    // (newest 1.21.1 Fabric release, plus required dependencies) are resolved by gradle/dev-mods.gradle.
+    // The base libraries (Spell Engine, More RPG Library) are modImplementation; class mods are runtime-only.
+    def coreProjects = ['XvoWJaA2', 'Wkc3lwHo'] as Set   // Spell Engine, More RPG Library
+    if (!project.hasProperty('skipDevMods')) {
+        def seeds = project.dev_mods.toString().split(',').collect { it.trim() }.findAll { !it.isEmpty() }
+        resolveDevMods(seeds, project.minecraft_version.toString()).each { projectId, versionId ->
+            add(projectId in coreProjects ? 'modImplementation' : 'modLocalRuntime', "maven.modrinth:${projectId}:${versionId}")
+        }
+    }
+    // Extra hand-placed jars (optional): any .jar inside ./libs
+    def libsDir = file('libs')
+    (libsDir.exists() ? fileTree(dir: libsDir, include: '**/*.jar').files : []).each { modLocalRuntime files(it) }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+}
+
+java {
+    withSourcesJar()
+    // Minecraft 1.21.1 runs on Java 21: force a JDK 21 for compiling and running the game,
+    // whatever JDK Gradle itself runs on (21, 23, 25...).
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+

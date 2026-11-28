@@ -1,0 +1,23 @@
+{
+  "class_display.class.archers.archer": "Archer",
+  "class_display.class.archers_expansion.deadeye": "Deadeye",
+  "class_display.class.archers_expansion.tundra_hunter": "Tundra Hunter",
+  "class_display.class.archers_expansion.war_archer": "War Archer",
+  "class_display.class.bards_rpg.bard": "Bard",
+  "class_display.class.berserker_rpg.berserker": "Berserker",
+  "class_display.class.elemental_wizards_rpg.aqua": "Water Wizard",
+  "class_display.class.elemental_wizards_rpg.terra": "Earth Wizard",
+  "class_display.class.elemental_wizards_rpg.wind": "Wind Wizard",
+  "class_display.class.forcemaster_rpg.forcemaster": "Forcemaster",
+  "class_display.class.paladins.paladin": "Paladin",
+  "class_display.class.paladins.priest": "Priest",
+  "class_display.class.rogues.rogue": "Rogue",
+  "class_display.class.rogues.warrior": "Warrior",
+  "class_display.class.witcher_rpg.fencing": "Witcher (Fencing)",
+  "class_display.class.witcher_rpg.master_spell_book": "Master Witcher",
+  "class_display.class.witcher_rpg.signs": "Witcher (Signs)",
+  "class_display.class.wizards.arcane": "Arcane Wizard",
+  "class_display.class.wizards.fire": "Fire Wizard",
+  "class_display.class.wizards.frost": "Frost Wizard",
+  "class_display.no_class": "No Class"
+}

@@ -1,0 +1,74 @@
+/*
+ * Dev-only helper (runClient): turns the Modrinth PROJECT IDs listed in `dev_mods` (gradle.properties) into
+ * Modrinth-Maven coordinates  maven.modrinth:<projectId>:<versionId>, including every REQUIRED dependency
+ * (Spell Power, Cloth Config, Player Animator, ...), always picking the newest release for the Minecraft
+ * version on Fabric. Nothing here is shipped in the released jar.
+ *
+ *  - The result is cached in gradle/dev-mods.lock (delete it to pick up newer versions).
+ *  - Skip entirely: -PskipDevMods
+ *  - A network/API failure only prints a warning, it never breaks the build.
+ */
+import groovy.json.JsonSlurper
+
+ext.resolveDevMods = { List<String> seeds, String mcVersion ->
+    def lock = new File(rootDir, 'gradle/dev-mods.lock')
+    def stamp = "${mcVersion}|${seeds.join(',')}".toString()
+    def result = new LinkedHashMap<String, String>()
+
+    if (lock.exists()) {
+        def lines = lock.readLines()
+        if (lines && lines[0] == "# ${stamp}".toString()) {
+            lines.drop(1).each { l ->
+                def parts = l.split('=')
+                if (parts.length == 2) {
+                    result[parts[0].trim()] = parts[1].trim()
+                }
+            }
+            if (!result.isEmpty()) {
+                return result
+            }
+        }
+    }
+
+    def api = 'https://api.modrinth.com/v2'
+    def skipProjects = ['P7dR8mSH',      // Fabric API: already provided by the project
+                        'hYcanVJ5'] as Set // Cardinal Components API: comes from the Ladysnake Maven
+    boolean allOk = true
+    def slurper = new JsonSlurper()
+    def getJson = { String url ->
+        def c = new URL(url).openConnection()
+        c.setRequestProperty('User-Agent', 'Kav94/class_display (dev environment, gradle)')
+        c.connectTimeout = 20000
+        c.readTimeout = 60000
+        return c.inputStream.withReader('UTF-8') { slurper.parse(it) }
+    }
+
+    def resolve
+    resolve = { String projectRef ->
+        try {
+            def game = URLEncoder.encode("[\"${mcVersion}\"]", 'UTF-8')
+            def loaders = URLEncoder.encode('["fabric"]', 'UTF-8')
+            def versions = getJson("${api}/project/${projectRef}/version?game_versions=${game}&loaders=${loaders}")
+            if (!versions) {
+                logger.warn("[class_display] dev mods: no Fabric ${mcVersion} version for '${projectRef}' (skipped)")
+                return
+            }
+            def chosen = versions.find { it.version_type == 'release' } ?: versions[0]
+            if (result.containsKey(chosen.project_id)) {
+                return
+            }
+            result[chosen.project_id] = chosen.id
+            chosen.dependencies.findAll { it.dependency_type == 'required' && it.project_id && !(it.project_id in skipProjects) }
+                    .each { resolve(it.project_id) }
+        } catch (Throwable t) {
+            allOk = false
+            logger.warn("[class_display] dev mods: could not resolve '${projectRef}' (${t.class.simpleName}: ${t.message})")
+        }
+    }
+    seeds.each { resolve(it) }
+
+    if (allOk && !result.isEmpty()) {
+        lock.text = "# ${stamp}\n" + result.collect { k, v -> "${k}=${v}" }.join('\n') + '\n'
+    }
+    return result
+}
